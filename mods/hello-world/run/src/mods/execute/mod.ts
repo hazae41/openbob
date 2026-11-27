@@ -111,4 +111,11 @@ function jsonify(value: Packable): unknown {
 
 const [server, module, method, ...params] = process.argv.slice(2)
 
-console.log(jsonify(await execute(server, module, method, parse(params))))
+if (!server)
+  throw new Error()
+if (!module)
+  throw new Error()
+if (!method)
+  throw new Error()
+
+await execute(server, module, method, parse(params)).then(jsonify).then(console.log)
