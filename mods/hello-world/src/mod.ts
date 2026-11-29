@@ -1,5 +1,5 @@
-import { textref, texts } from "@hazae41/stdbob"
+import { blobs, textref, texts } from "@hazae41/stdbob"
 
 export function main(): textref {
-  return texts.fromString("Hello world!")
+  return blobs.encode(texts.fromString("hello world"))
 }

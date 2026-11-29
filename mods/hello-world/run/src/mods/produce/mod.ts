@@ -1,12 +1,11 @@
 import { generate } from "@/libs/effort/mod.ts";
-import { Packable, Packed } from "@/libs/packed/mod.ts";
-import { Writable } from "@hazae41/binary";
 import { RpcResponse } from "@hazae41/jsonrpc";
+import { Packed } from "@hazae41/webpack";
 import { readFileSync } from "node:fs";
 import process from "node:process";
 
-function parse(texts: string[]): Array<Packable> {
-  const values = new Array<Packable>()
+function parse(texts: string[]): Array<unknown> {
+  const values = new Array<unknown>()
 
   for (const text of texts) {
     if (text === "null") {
@@ -47,7 +46,7 @@ const headers = { "Content-Type": "application/json" }
 const codeAsRaw = readFileSync(file)
 const codeAsHex = codeAsRaw.toHex()
 
-const saltAsRaw = Writable.writeToBytes(new Packed(parse(params)))
+const saltAsRaw = Packed.encode(parse(params))
 const saltAsHex = saltAsRaw.toHex()
 
 const effortAsRaw = await generate(codeAsRaw.length + saltAsRaw.length)

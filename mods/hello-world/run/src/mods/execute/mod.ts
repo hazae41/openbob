@@ -1,18 +1,27 @@
-// deno-lint-ignore-file no-unused-vars
-
 import { generate } from "@/libs/effort/mod.ts";
-import { Packable, Packed } from "@/libs/packed/mod.ts";
-import { Readable, Writable } from "@hazae41/binary";
 import { RpcResponse } from "@hazae41/jsonrpc";
+import { Packed } from "@hazae41/webpack";
 import process from "node:process";
 
-type Proof = [Array<string>, Array<[string, Uint8Array, Uint8Array]>, Array<[string, Uint8Array, Uint8Array]>, Packable, bigint]
+export interface Proof {
+  readonly module: string,
+  readonly method: string,
+  readonly params: unknown[]
 
-async function execute(server: string, module: string, method: string, params: Array<Packable>) {
+  readonly result: unknown,
+  readonly sparks: bigint
+
+  readonly reads: [string, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>][]
+  readonly writes: [string, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>][]
+
+  readonly logs: string[]
+}
+
+async function execute(server: string, module: string, method: string, params: Array<unknown>) {
   for (let target = 1n; true; target *= 2n) {
     const headers = { "Content-Type": "application/json" }
 
-    const paramsAsRaw = Writable.writeToBytes(new Packed(params))
+    const paramsAsRaw = Packed.encode(params)
     const effortAsRaw = await generate(target)
 
     const paramsAsHex = paramsAsRaw.toHex()
@@ -35,19 +44,17 @@ async function execute(server: string, module: string, method: string, params: A
     const resultAsHex = subresponse.get()
     const resultAsRaw = Uint8Array.fromHex(resultAsHex)
 
-    const packed = Readable.readFromBytes(Packed, resultAsRaw)
-
-    const [logs, reads, writes, returned, sparks] = packed as Proof
+    const { logs, result } = Packed.decode(resultAsRaw) as Proof
 
     for (const log of logs)
       console.log(log)
 
-    return returned
+    return result
   }
 }
 
-function parse(texts: string[]): Array<Packable> {
-  const values = new Array<Packable>()
+function parse(texts: string[]): Array<unknown> {
+  const values = new Array<unknown>()
 
   for (const text of texts) {
     if (text === "null") {
@@ -81,34 +88,6 @@ function parse(texts: string[]): Array<Packable> {
   return values
 }
 
-function jsonify(value: Packable): unknown {
-  if (value == null)
-    return { type: "null" }
-
-  if (value instanceof Uint8Array)
-    return { type: "blob", value: value.toHex() }
-
-  if (typeof value === "bigint")
-    return { type: "bigint", value: value.toString() }
-
-  if (typeof value === "number")
-    return { type: "number", value: value.toString() }
-
-  if (typeof value === "string")
-    return { type: "text", value }
-
-  if (Array.isArray(value)) {
-    const entries = new Array<unknown>()
-
-    for (const subvalue of value)
-      entries.push(jsonify(subvalue))
-
-    return { type: "array", value: entries }
-  }
-
-  throw new Error("Unknown value type")
-}
-
 const [server, module, method, ...params] = process.argv.slice(2)
 
 if (!server)
@@ -118,4 +97,4 @@ if (!module)
 if (!method)
   throw new Error()
 
-await execute(server, module, method, parse(params)).then(jsonify).then(console.log)
+await execute(server, module, method, parse(params)).then(console.log)
