@@ -1,20 +1,20 @@
-import { bigintref, bigints, blobref, packs, storage, texts } from "@hazae41/stdbob"
+import { bigintref, bigints, blobref, storage, texts, tuples } from "@hazae41/stdbob"
 
 export namespace storages {
 
   export namespace nonces {
 
     export function get(pubkey: blobref): bigintref {
-      const found = storage.get(packs.create2(texts.fromString("nonce"), pubkey))
+      const found = storage.get(tuples.create2(texts.fromString("nonce"), pubkey))
 
       if (!found)
         return bigints.zero()
 
-      return packs.get<bigintref>(found, 0)
+      return tuples.get<bigintref>(found, 0)
     }
 
     export function set(pubkey: blobref, value: bigintref): void {
-      storage.set(packs.create2(texts.fromString("nonce"), pubkey), value)
+      storage.set(tuples.create2(texts.fromString("nonce"), pubkey), value)
     }
 
   }
