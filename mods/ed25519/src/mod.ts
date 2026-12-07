@@ -1,4 +1,4 @@
-import { bigintref, bigints, blobref, blobs, ed25519, env, modules, pointers, textref, texts, tupleref, tuples } from "@hazae41/stdbob"
+import { bigintref, bigints, blobref, blobs, ed25519, env, modules, pointers, textref, texts, tupleref, tuples, wrapref } from "@hazae41/stdbob"
 import { storages } from "./libs/storages/mod"
 
 const sessions = new Set<usize>()
@@ -11,7 +11,7 @@ export function nonce(pubkey: blobref): bigintref {
   return storages.nonces.get(pubkey)
 }
 
-export function call(module: textref, method: textref, params: tupleref, pubkey: blobref, signature: blobref): externref {
+export function call(module: textref, method: textref, params: tupleref, pubkey: blobref, signature: blobref): wrapref {
   const nonce = storages.nonces.get(pubkey)
 
   const message = blobs.encode(tuples.create5(env.uuid(), module, method, params, nonce))
