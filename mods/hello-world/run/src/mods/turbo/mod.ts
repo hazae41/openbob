@@ -139,7 +139,7 @@ export async function use(server: URL, module: string) {
         const namespaces = wallet.stl.namespaces as any
 
         const pubkeyAsB58 = namespaces.solana.accounts[0].split(":").at(-1)
-        const pubkeyAsRaw = base58.decode(pubkeyAsB58)
+        const pubkeyAsRaw = base58.decode(pubkeyAsB58) as Uint8Array<ArrayBuffer>
 
         const nonce = await execute<bigint>(server, ed25519, "nonce", [pubkeyAsRaw])
 
@@ -150,16 +150,18 @@ export async function use(server: URL, module: string) {
 
         const response = await wallet.wcs.request<{ signature: string }>({ chainId: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", request })
 
-        const signature = base58.decode(response.signature)
+        const signatureAsB58 = response.signature
+        const signatureAsRaw = base58.decode(signatureAsB58) as Uint8Array<ArrayBuffer>
 
-        const result = await execute(server, ed25519, "call", [module, method, parse(params), pubkeyAsRaw, signature])
+        const result = await execute(server, ed25519, "call", [module, method, parse(params), pubkeyAsRaw, signatureAsRaw])
 
         console.log(result)
 
         continue
       }
 
-      console.log("- call <method> <...params>")
+      console.log("- Call method: call <method> <...params>")
+      console.log("- Call method with Ed25519 session: sign <method> <...params>")
 
       continue
     } catch (e: unknown) {
@@ -218,9 +220,10 @@ while (true) {
       continue
     }
 
-    console.log("- d: deploy <file> <...params>")
-    console.log("- du: deploy-and-use <file> <...params>")
-    console.log("- u: use <module>")
+    console.log("- Connect wallet: c/connect")
+    console.log("- Deploy module: d/deploy <file> <...params>")
+    console.log("- Use module: u/use <module>")
+    console.log("- Deploy and use module: du/deploy-and-use <file> <...params>")
 
     continue
   } catch (e: unknown) {
