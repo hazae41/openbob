@@ -1,4 +1,4 @@
-import { bigintref, bigints, blobref, storage, texts, tuples } from "@hazae41/stdbob"
+import { bigintref, bigints, blobref, storage, texts, tuples, wraps } from "@hazae41/stdbob"
 
 export namespace storages {
 
@@ -10,7 +10,7 @@ export namespace storages {
       if (!found)
         return bigints.zero()
 
-      return tuples.get<bigintref>(found, 0)
+      return wraps.unwrap<bigintref>(found)
     }
 
     export function set(pubkey: blobref, value: bigintref): void {

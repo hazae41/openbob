@@ -1,38 +1,60 @@
-/// <reference types="@/libs/bytes/lib.d.ts"/>
-
 import { generate } from "@/libs/effort/mod.ts";
-import { Packable, Packed } from "@/libs/packed/mod.ts";
-import { Readable, Writable } from "@hazae41/binary";
+import { RpcResponse } from "@hazae41/jsonrpc";
+import { Packed } from "@hazae41/webpack";
 import process from "node:process";
 
-process.loadEnvFile("../../.env.local")
-process.loadEnvFile("../../.env")
+export interface Proof {
+  readonly module: string,
+  readonly method: string,
+  readonly params: unknown[]
 
-type Proof = [Array<string>, Array<[string, Uint8Array, Uint8Array]>, Array<[string, Uint8Array, Uint8Array]>, Packable, bigint]
+  readonly result: unknown,
+  readonly sparks: bigint
 
-async function execute<T extends Packable = Packable>(module: string, method: string, params: Array<Packable>) {
-  const body = new FormData()
+  readonly reads: [string, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>][]
+  readonly writes: [string, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>][]
 
-  body.append("module", module)
-  body.append("method", method)
-  body.append("params", new Blob([Writable.writeToBytesOrThrow(new Packed(params))]))
-  body.append("effort", new Blob([await generate(2n ** BigInt(process.env.EFFORT))]))
-
-  const response = await fetch(new URL("/api/execute", process.env.SERVER), { method: "POST", body });
-
-  if (!response.ok)
-    throw new Error("Failed", { cause: response })
-
-  const [logs, reads, writes, returned, sparks] = Readable.readFromBytesOrThrow(Packed, await response.bytes()) as Proof
-
-  for (const log of logs)
-    console.log(log)
-
-  return returned as T
+  readonly logs: string[]
 }
 
-function parse(texts: string[]): Array<Packable> {
-  const values = new Array<Packable>()
+async function execute(server: string, module: string, method: string, params: Array<unknown>) {
+  for (let target = 1n; true; target *= 2n) {
+    const headers = { "Content-Type": "application/json" }
+
+    const paramsAsRaw = Packed.encode(params)
+    const effortAsRaw = await generate(target)
+
+    const paramsAsHex = paramsAsRaw.toHex()
+    const effortAsHex = effortAsRaw.toHex()
+
+    const subrequest = { method: "bob_execute", params: [module, method, paramsAsHex, effortAsHex] }
+
+    const response = await fetch(server, { method: "POST", headers, body: JSON.stringify(subrequest) })
+
+    if (!response.ok)
+      throw new Error("Failed to fetch", { cause: response })
+
+    const subresponse = RpcResponse.from<string>(await response.json())
+
+    if (!subresponse.isOk() && subresponse.getErr().code === -32002)
+      continue
+    if (!subresponse.isOk())
+      throw subresponse.getErr()
+
+    const resultAsHex = subresponse.get()
+    const resultAsRaw = Uint8Array.fromHex(resultAsHex)
+
+    const { logs, result } = Packed.decode(resultAsRaw) as Proof
+
+    for (const log of logs)
+      console.log(log)
+
+    return result
+  }
+}
+
+function parse(texts: string[]): Array<unknown> {
+  const values = new Array<unknown>()
 
   for (const text of texts) {
     if (text === "null") {
@@ -66,45 +88,13 @@ function parse(texts: string[]): Array<Packable> {
   return values
 }
 
-function jsonify(value: Packable): unknown {
-  if (value == null)
-    return { type: "null" }
+const [server, module, method, ...params] = process.argv.slice(2)
 
-  if (value instanceof Uint8Array)
-    return { type: "blob", value: value.toHex() }
+if (!server)
+  throw new Error()
+if (!module)
+  throw new Error()
+if (!method)
+  throw new Error()
 
-  if (typeof value === "bigint")
-    return { type: "bigint", value: value.toString() }
-
-  if (typeof value === "number")
-    return { type: "number", value: value.toString() }
-
-  if (typeof value === "string")
-    return { type: "text", value }
-
-  if (Array.isArray(value)) {
-    const entries = new Array<unknown>()
-
-    for (const subvalue of value)
-      entries.push(jsonify(subvalue))
-
-    return { type: "array", value: entries }
-  }
-
-  throw new Error("Unknown value type")
-}
-
-const [module, sigkeyAsHex, pubkeyAsHex, submodule, submethod, ...subparams] = process.argv.slice(2)
-
-const sigkeyAsRaw = Uint8Array.fromHex(sigkeyAsHex)
-const pubkeyAsRaw = Uint8Array.fromHex(pubkeyAsHex)
-
-const sigkeyAsRef = await crypto.subtle.importKey("pkcs8", sigkeyAsRaw, "Ed25519", true, ["sign"])
-
-const nonce = await execute<bigint>(module, "nonce", [pubkeyAsRaw])
-
-const message = Writable.writeToBytesOrThrow(new Packed([process.env.CHAIN, submodule, submethod, parse(subparams), nonce]))
-
-const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", sigkeyAsRef, message))
-
-console.log(jsonify(await execute(module, "call", [submodule, submethod, parse(subparams), pubkeyAsRaw, signature])))
+await execute(server, module, method, parse(params)).then(console.log)
