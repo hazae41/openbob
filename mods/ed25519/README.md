@@ -6,25 +6,15 @@ Use accounts with Ed25519 signatures and incrementing nonce
 713915c6280a3d9bd6c580febfff0736eb1d86e380184288f6158eea18032090
 ```
 
-## Demo
+## Development
 
-Compile and deploy the module (it will display the module address)
-
-```bash
-npm run prepack && npm run produce
-```
-
-Generate a keypair (it will display your sigkey, pubkey, and address)
+Compile the module
 
 ```bash
-npm run generate <module>
+npm run prepack
 ```
 
-Execute a signed call to some submodule accepting a session
-
-```bash
-npm run execute <module> <sigkey> <pubkey> <submodule> <submethod> ...<subparams>
-```
+Deploy it with [Turbo](https://github.com/hazae41/turbo)
 
 ## Usage
 
@@ -33,17 +23,17 @@ npm run execute <module> <sigkey> <pubkey> <submodule> <submethod> ...<subparams
 Ensure your target module function accepts a session (packref) as its first parameter, subsequent parameters can be anything you want
 
 ```tsx
-import { blobs, modules, packref, packs, sha256, textref, texts } from "@hazae41/stdbob"
+import { blobs, modules, tupleref, tuples, sha256, textref, texts } from "@hazae41/stdbob"
 
 namespace addresses {
 
   export function verify(session: packref): textref {
-    const module = packs.get<textref>(session, 0)
+    const module = wraps.unwrap<textref>(tuples.get(session, 0))
 
-    if (!packs.get<bool>(modules.call(module, texts.fromString("verify"), packs.create1(session)), 0))
+    if (!wraps.unwrap<bool>(modules.call(module, texts.fromString("verify"), tuples.create1(session))))
       throw new Error()
 
-    if (packs.length(session) === 1)
+    if (tuples.length(session) === 1)
       return module
 
     return blobs.toBase16(sha256.digest(blobs.encode(session)))
@@ -68,16 +58,16 @@ Generate an Ed25519 keypair
 const sigkey = generate()
 ```
 
-Export your public key as SPKI (aka DER aka ASN.1)
+Export your public key
 
 ```tsx
-const pubkey = export("spki", sigpkey)
+const pubkey = export(sigkey)
 ```
 
-Pack the Ed25519 module address (unprefixed hex text) with your SPKI public key (blob)
+Pack the Ed25519 module address (unprefixed hex text) with your public key (blob)
 
 ```tsx
-const encoded = encode([ed25519.toHex(), pubkey])
+const encoded = encode([ed25519, pubkey])
 ```
 
 Compute your account address by computing the SHA-256 of the pack
@@ -86,22 +76,16 @@ Compute your account address by computing the SHA-256 of the pack
 const account = sha256(encoded).toHex()
 ```
 
-Get your nonce (bigint) by executing the `get_nonce(account)` function on the Ed25519 module
+Get your nonce (bigint) by executing the `nonce(pubkey)` function on the Ed25519 module
 
 ```tsx
-const nonce = await call<bigint>(ed25519, "get_nonce", [account])
+const nonce = await call<bigint>(ed25519, "nonce", [pubkey])
 ```
 
 Create the payload to your target module and only consider params after the session
 
 ```tsx
 const message = encode([chainuuid, module, method, params, nonce])
-```
-
-In our case params is empty because in our example there is no param after the session
-
-```tsx
-const message = encode([chainuuid, module, "test", [], nonce])
 ```
 
 Sign the payload with your Ed25519 private key
@@ -113,13 +97,13 @@ const signature = sign(sigkey, message)
 Execute the `call(module, method, params, pubkey, signature)` function on the Ed25519 module
 
 ```tsx
-const result = await call(ed25519, "call", [module, method, parse(params), pubkey, signature]))
+const result = await call(ed25519, "call", [module, method, params, pubkey, signature]))
 ```
 
 Verify your nonce has been incremented
 
 ```tsx
-const nonce = await call<bigint>(ed25519, "get_nonce", [account])
+const nonce = await call<bigint>(ed25519, "nonce", [account])
 ```
 
 Done!
