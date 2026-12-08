@@ -14,14 +14,6 @@ export class Cursor {
     return this.octets.slice(this.offset, this.offset + length)
   }
 
-  read(length: i32): Uint8Array {
-    const slice = this.octets.slice(this.offset, this.offset + length)
-
-    this.offset += length
-
-    return slice
-  }
-
   getUint8(): i32 {
     return this.reader.getUint8(this.offset)
   }
@@ -32,6 +24,14 @@ export class Cursor {
 
   getUint32(): i32 {
     return this.reader.getUint32(this.offset)
+  }
+
+  read(length: i32): Uint8Array {
+    const slice = this.get(length)
+
+    this.offset += length
+
+    return slice
   }
 
   readUint8(): i32 {
