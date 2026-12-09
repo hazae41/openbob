@@ -8,7 +8,11 @@ export function chainId(): bigintref {
   return bigints.fromBase16(texts.slice(env.uuid(), 0, 4))
 }
 
-export function getBalance(address: blobref): bigintref {
+export function getTransactionCount(address: textref): bigintref {
+  return storages.nonces.get(address)
+}
+
+export function getBalance(address: textref): bigintref {
   return storages.balances.get(address)
 }
 
@@ -53,10 +57,25 @@ export function sendRawTransaction(encoded: blobref): textref {
   const $x = RlpItem.from(new Uint8Array(0))
   const $y = RlpItem.from(new Uint8Array(0))
 
-  const recoded = RlpList.from([$nonce, $gasPrice, $startGas, $into, $paid, $data, $c, $x, $y])
-  const recover = secp256k1.recover(rsy, keccak256.digest(blobs.save(recoded.encode())))
+  const payload = RlpList.from([$nonce, $gasPrice, $startGas, $into, $paid, $data, $c, $x, $y]).encode()
+  const recover = secp256k1.recover(rsy, keccak256.digest(blobs.save(payload)))
 
-  const address = blobs.toBase16(blobs.slice(keccak256.digest(blobs.slice(recover, 1, 65)), 12, 32))
+  const sender = blobs.toBase16(blobs.slice(keccak256.digest(blobs.slice(recover, 1, 65)), 12, 32))
+  const target = blobs.toBase16(into)
 
-  return address
+  // if (!bigints.eq(nonce, storages.nonces.get(address)))
+  //   throw new Error("Invalid nonce")
+
+  storages.nonces.set(sender, bigints.add(nonce, bigints.one()))
+
+  const bsender = storages.balances.get(sender)
+  const btarget = storages.balances.get(target)
+
+  if (!bigints.gte(bsender, paid))
+    throw new Error("Invalid balance")
+
+  storages.balances.set(sender, bigints.sub(bsender, paid))
+  storages.balances.set(target, bigints.add(btarget, paid))
+
+  return keccak256.digest(encoded)
 }
