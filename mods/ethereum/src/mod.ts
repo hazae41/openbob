@@ -1,11 +1,17 @@
 import "../node_modules/@hazae41/stdbob/src/mod"
 
-import { bigintref, bigints, blobref, blobs, env, keccak256, secp256k1, textref, texts } from "@hazae41/stdbob"
+import { bigintref, bigints, blobref, blobs, env, keccak256, modules, secp256k1, sha256, textref, texts, tuples } from "@hazae41/stdbob"
 import { RlpItem, RlpList } from "./libs/rlp/mod"
 import { storages } from "./libs/storages/mod"
 
 export function chainId(): bigintref {
-  return bigints.fromBase16(texts.concat(texts.fromString("ffff"), texts.slice(env.uuid(), 0, 4)))
+  const source = tuples.create2(modules.self(), env.uuid())
+  const digest = sha256.digest(blobs.encode(source))
+
+  const suffix = texts.slice(blobs.toBase16(digest), 0, 4)
+  const concat = texts.concat(texts.fromString("ffff"), suffix)
+
+  return bigints.fromBase16(concat)
 }
 
 export function getTransactionCount(address: blobref): bigintref {

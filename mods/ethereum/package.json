@@ -6,7 +6,7 @@
     "prepack:tsc": "deno x tsc ./src/mod.ts --outDir ./out --ignoreConfig --noCheck --declaration --emitDeclarationOnly"
   },
   "devDependencies": {
-    "@hazae41/stdbob": "^0.1.13",
+    "@hazae41/stdbob": "^0.1.14",
     "assemblyscript": "^0.28.21",
     "typescript": "^7.0.2"
   }
