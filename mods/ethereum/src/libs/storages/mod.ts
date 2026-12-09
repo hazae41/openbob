@@ -4,8 +4,8 @@ export namespace storages {
 
   export namespace nonces {
 
-    export function get(identity: blobref): bigintref {
-      const found = storage.get(tuples.create2(texts.fromString("nonce"), identity))
+    export function get(address: blobref): bigintref {
+      const found = storage.get(tuples.create2(texts.fromString("nonce"), address))
 
       if (!found)
         return bigints.zero()
@@ -13,8 +13,25 @@ export namespace storages {
       return wraps.unwrap<bigintref>(found)
     }
 
-    export function set(identity: blobref, value: bigintref): void {
-      storage.set(tuples.create2(texts.fromString("nonce"), identity), value)
+    export function set(address: blobref, value: bigintref): void {
+      storage.set(tuples.create2(texts.fromString("nonce"), address), value)
+    }
+
+  }
+
+  export namespace balances {
+
+    export function get(address: blobref): bigintref {
+      const found = storage.get(tuples.create2(texts.fromString("balance"), address))
+
+      if (!found)
+        return bigints.zero()
+
+      return wraps.unwrap<bigintref>(found)
+    }
+
+    export function set(address: blobref, value: bigintref): void {
+      storage.set(tuples.create2(texts.fromString("balance"), address), value)
     }
 
   }
