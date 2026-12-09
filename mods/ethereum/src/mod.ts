@@ -5,14 +5,14 @@ import { RlpItem, RlpList } from "./libs/rlp/mod"
 import { storages } from "./libs/storages/mod"
 
 export function chainId(): bigintref {
-  return bigints.fromBase16(texts.slice(env.uuid(), 0, 4))
+  return bigints.fromBase16(texts.concat(texts.fromString("ffff"), texts.slice(env.uuid(), 0, 4)))
 }
 
-export function getTransactionCount(address: textref): bigintref {
+export function getTransactionCount(address: blobref): bigintref {
   return storages.nonces.get(address)
 }
 
-export function getBalance(address: textref): bigintref {
+export function getBalance(address: blobref): bigintref {
   return storages.balances.get(address)
 }
 
@@ -48,8 +48,8 @@ export function sendRawTransaction(encoded: blobref): textref {
   const c = bigints.div(bigints.sub(v, bigints.fromInt32(35)), bigints.two())
   const y = bigints.mod(bigints.sub(v, bigints.fromInt32(35)), bigints.two())
 
-  // if (!bigints.eq(c, chainId()))
-  //   throw new Error("Invalid chainId")
+  if (!bigints.eq(c, chainId()))
+    throw new Error("Invalid chainId")
 
   const rsy = blobs.concat(blobs.concat(r, s), bigints.toBlob(y))
 
@@ -60,11 +60,11 @@ export function sendRawTransaction(encoded: blobref): textref {
   const payload = RlpList.from([$nonce, $gasPrice, $startGas, $into, $paid, $data, $c, $x, $y]).encode()
   const recover = secp256k1.recover(rsy, keccak256.digest(blobs.save(payload)))
 
-  const sender = blobs.toBase16(blobs.slice(keccak256.digest(blobs.slice(recover, 1, 65)), 12, 32))
-  const target = blobs.toBase16(into)
+  const sender = blobs.slice(keccak256.digest(blobs.slice(recover, 1, 65)), 12, 32)
+  const target = into
 
-  // if (!bigints.eq(nonce, storages.nonces.get(address)))
-  //   throw new Error("Invalid nonce")
+  if (!bigints.eq(nonce, storages.nonces.get(sender)))
+    throw new Error("Invalid nonce")
 
   storages.nonces.set(sender, bigints.add(nonce, bigints.one()))
 
@@ -78,4 +78,12 @@ export function sendRawTransaction(encoded: blobref): textref {
   storages.balances.set(target, bigints.add(btarget, paid))
 
   return keccak256.digest(encoded)
+}
+
+export function mint(address: blobref, amount: bigintref): void {
+  const balance = storages.balances.get(address)
+
+  storages.balances.set(address, bigints.add(balance, amount))
+
+  return
 }
