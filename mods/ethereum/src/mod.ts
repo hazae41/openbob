@@ -1,3 +1,5 @@
+import { } from "../node_modules/@hazae41/stdbob/src/mod"
+
 import { bigintref, bigints, blobref, blobs, console, env, keccak256, secp256k1, texts } from "@hazae41/stdbob"
 import { RlpItem, RlpList } from "./libs/rlp/mod"
 import { storages } from "./libs/storages/mod"
@@ -42,8 +44,8 @@ export function sendRawTransaction(encoded: blobref): blobref {
   const c = bigints.div(bigints.sub(v, bigints.fromInt32(35)), bigints.two())
   const y = bigints.mod(bigints.sub(v, bigints.fromInt32(35)), bigints.two())
 
-  if (!bigints.eq(c, chainId()))
-    throw new Error()
+  // if (!bigints.eq(c, chainId()))
+  //   throw new Error("Invalid chainId")
 
   const rsy = blobs.concat(blobs.concat(r, s), bigints.toBlob(y))
 
