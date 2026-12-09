@@ -1,6 +1,6 @@
-import { } from "../node_modules/@hazae41/stdbob/src/mod"
+import "../node_modules/@hazae41/stdbob/src/mod"
 
-import { bigintref, bigints, blobref, blobs, console, env, keccak256, secp256k1, texts } from "@hazae41/stdbob"
+import { bigintref, bigints, blobref, blobs, env, keccak256, secp256k1, textref, texts } from "@hazae41/stdbob"
 import { RlpItem, RlpList } from "./libs/rlp/mod"
 import { storages } from "./libs/storages/mod"
 
@@ -12,7 +12,7 @@ export function getBalance(address: blobref): bigintref {
   return storages.balances.get(address)
 }
 
-export function sendRawTransaction(encoded: blobref): blobref {
+export function sendRawTransaction(encoded: blobref): textref {
   const decoded = RlpList.decode(blobs.load(encoded))
 
   const $nonce = RlpItem.as(decoded.values[0])
@@ -20,8 +20,8 @@ export function sendRawTransaction(encoded: blobref): blobref {
   const $gasPrice = RlpItem.as(decoded.values[1])
   const $startGas = RlpItem.as(decoded.values[2])
 
-  const $to = RlpItem.as(decoded.values[3])
-  const $value = RlpItem.as(decoded.values[4])
+  const $into = RlpItem.as(decoded.values[3])
+  const $paid = RlpItem.as(decoded.values[4])
   const $data = RlpItem.as(decoded.values[5])
 
   const $v = RlpItem.as(decoded.values[6])
@@ -33,8 +33,8 @@ export function sendRawTransaction(encoded: blobref): blobref {
   const gasPrice = bigints.fromBlob(blobs.save($gasPrice.value))
   const startGas = bigints.fromBlob(blobs.save($startGas.value))
 
-  const to = blobs.save($to.value)
-  const value = bigints.fromBlob(blobs.save($value.value))
+  const into = blobs.save($into.value)
+  const paid = bigints.fromBlob(blobs.save($paid.value))
   const data = blobs.save($data.value)
 
   const v = bigints.fromBlob(blobs.save($v.value))
@@ -53,10 +53,10 @@ export function sendRawTransaction(encoded: blobref): blobref {
   const $x = RlpItem.from(new Uint8Array(0))
   const $y = RlpItem.from(new Uint8Array(0))
 
-  const recoded = RlpList.from([$nonce, $gasPrice, $startGas, $to, $value, $data, $c, $x, $y])
+  const recoded = RlpList.from([$nonce, $gasPrice, $startGas, $into, $paid, $data, $c, $x, $y])
   const recover = secp256k1.recover(rsy, keccak256.digest(blobs.save(recoded.encode())))
 
-  console.log(blobs.toBase16(blobs.save(recoded.encode())))
+  const address = blobs.toBase16(blobs.slice(keccak256.digest(blobs.slice(recover, 1, 65)), 12, 32))
 
-  return recover
+  return address
 }
