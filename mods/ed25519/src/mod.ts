@@ -1,4 +1,6 @@
-import { bigintref, bigints, blobref, blobs, ed25519, env, modules, pointers, textref, texts, tupleref, tuples, wrapref } from "@hazae41/stdbob"
+import "../node_modules/@hazae41/stdbob/src/mod"
+
+import { bigintref, bigints, blobref, blobs, ed25519, env, modules, pointers, textref, tupleref, tuples, wrapref } from "@hazae41/stdbob"
 import { storages } from "./libs/storages/mod"
 
 const sessions = new Set<usize>()
@@ -17,7 +19,7 @@ export function call(module: textref, method: textref, params: tupleref, pubkey:
   const message = blobs.encode(tuples.create5(env.uuid(), module, method, params, nonce))
 
   if (!ed25519.verify(pubkey, signature, message) && env.mode === 1)
-    return env.panic<externref>(texts.fromString("Invalid signature"))
+    throw new Error("Invalid signature")
 
   storages.nonces.set(pubkey, bigints.add(nonce, bigints.one()))
 
