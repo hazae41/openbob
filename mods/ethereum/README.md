@@ -2,10 +2,6 @@
 
 EIP-155 transactions on Bobine
 
-```tsx
-713915c6280a3d9bd6c580febfff0736eb1d86e380184288f6158eea18032090
-```
-
 ## Development
 
 Compile the module
