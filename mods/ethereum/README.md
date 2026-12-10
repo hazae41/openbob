@@ -1,6 +1,6 @@
-# Ed25519
+# EIP-155
 
-Use accounts with Ed25519 signatures and incrementing nonce
+EIP-155 transactions on Bobine
 
 ```tsx
 713915c6280a3d9bd6c580febfff0736eb1d86e380184288f6158eea18032090
